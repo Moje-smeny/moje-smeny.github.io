@@ -209,6 +209,7 @@ body{font:17px/1.4 Nunito,-apple-system,system-ui,sans-serif;-webkit-font-smooth
 @media(min-width:620px){.c{aspect-ratio:1/0.95}.c .n{font-size:24px}}
 .legend{border:0;margin-top:14px;padding:12px 16px;background:var(--card);border-radius:18px;font-size:15px;font-weight:700;color:var(--ink);box-shadow:0 2px 6px rgba(28,27,51,.07)}
 .legend i{width:14px;height:14px;border-radius:50%}
+.legend .cnt{font-weight:800;color:var(--mute);margin-left:2px}
 .bar{border:0;border-radius:18px;background:var(--ink);color:#fff;font-weight:700;font-size:15px}
 .bar .btn.pri{background:var(--sun);color:var(--ink)}
 .hint{font-size:13px;color:var(--mute)}
@@ -277,6 +278,7 @@ function ruleSlot(k){const d=parse(k);let best=null;
 function dayOf(k){const D=S.days[k];if(D)return D;const s=ruleSlot(k);return s?{a:s,b:null,note:'',auto:1}:null}
 function slots(D){if(!D||!D.a)return[];const a=[D.a];if(D.b)a.push(D.b);if(a.length===2&&a[0].f&&a[1].f&&a[1].f<a[0].f)a.reverse();return a}
 
+function mins(f,e){const[a,b]=f.split(':').map(Number),[c,d]=e.split(':').map(Number);return((c*60+d)-(a*60+b)+1440)%1440}
 function render(){
   $('title').innerHTML=`<span>${new Date(Y,M,1).toLocaleDateString(LOC(),{month:'long'})}</span><small>${Y}</small>`;
   const first=(new Date(Y,M,1).getDay()+6)%7,n=new Date(Y,M+1,0).getDate(),seen=new Map();
@@ -285,13 +287,13 @@ function render(){
     if(paint&&k in paint.draft)D=paint.draft[k];
     const sl=slots(D);let inner='';
     if(!sl.length)inner=`<div class="h"><span class="n">${d}</span></div>`;
-    sl.forEach((s,i)=>{const c=s.c||'#9aa0a6';if(s.n||s.o)seen.set((s.n||'\u0001')+c,{n:s.n||tr('Volno'),c});
+    sl.forEach((s,i)=>{const c=s.c||'#9aa0a6';if(s.n||s.o){const sk=(s.n||'\u0001')+c;if(!seen.has(sk))seen.set(sk,{n:s.n||tr('Volno'),c,o:!!s.o,cnt:0,min:0});const L=seen.get(sk);if(!s.o){L.cnt++;if(s.f&&s.e)L.min+=mins(s.f,s.e)}}
       inner+=`<div class="h" style="background:${esc(c)};color:${txt(c)}">${i===0?`<span class="n">${d}</span>`:''}<span class="t">${s.f?esc(fmtT(s.f))+(s.e?`<span class="to">–${esc(fmtT(s.e))}</span>`:''):esc(s.n)}</span></div>`});
     const col=sl.length?txt(sl[0].c):'var(--ink)';
     h+=`<button class="c${sl.length>1?' two':''}${k===today?' today':''}" data-k="${k}" style="color:${col}" aria-label="${d}. ${sl.map(s=>esc(s.n)).join(' a ')}">${inner}${D&&D.note?'<span class="note"></span>':''}</button>`}
   for(let i=0;i<tail;i++)h+='<div class="c out"></div>';
   $('grid').innerHTML=h;
-  $('legend').innerHTML=[...seen.values()].map(s=>`<span><i style="background:${esc(s.c)}"></i>${esc(s.n)}</span>`).join('')||`<span class="hint">${tr('Klepni na den a zadej směnu.')}</span>`;
+  $('legend').innerHTML=[...seen.values()].map(s=>`<span><i style="background:${esc(s.c)}"></i>${esc(s.n)}${s.o?'':`<b class="cnt">${s.cnt}${s.min?' · '+(s.min/60).toLocaleString(LOC(),{maximumFractionDigits:2})+' h':''}</b>`}</span>`).join('')||`<span class="hint">${tr('Klepni na den a zadej směnu.')}</span>`;
 }
 function go(dm){M+=dm;if(M<0){M=11;Y--}if(M>11){M=0;Y++}render()}
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
